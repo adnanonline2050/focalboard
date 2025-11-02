@@ -249,6 +249,15 @@ func (a *App) CreateBoard(board *model.Board, userID string, addMember bool) (*m
 		return nil, err
 	}
 
+	if !board.IsTemplate {
+		if err := a.addBoardsToDefaultCategory(userID, newBoard.TeamID, []*model.Board{newBoard}); err != nil {
+			if err := a.store.DeleteBoard(newBoard.ID, userID); err != nil {
+				a.logger.Error("Unable to delete board after failing to add to default category", mlog.Err(err))
+			}
+			return nil, err
+		}
+	}
+
 	a.blockChangeNotifier.Enqueue(func() error {
 		a.wsAdapter.BroadcastBoardChange(newBoard.TeamID, newBoard)
 
@@ -265,12 +274,6 @@ func (a *App) CreateBoard(board *model.Board, userID string, addMember bool) (*m
 		}
 		return nil
 	})
-
-	if !board.IsTemplate {
-		if err := a.addBoardsToDefaultCategory(userID, newBoard.TeamID, []*model.Board{newBoard}); err != nil {
-			return nil, err
-		}
-	}
 
 	return newBoard, nil
 }

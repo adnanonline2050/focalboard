@@ -722,6 +722,27 @@ func TestGetMembersForBoard(t *testing.T) {
 	})
 }
 
+func TestCreateBoard(t *testing.T) {
+	th, tearDown := SetupTestHelper(t)
+	defer tearDown()
+
+	t.Run("fail to add board to default category", func(t *testing.T) {
+		board := &model.Board{
+			TeamID: "team_id",
+			Type:   model.BoardTypeOpen,
+		}
+		userID := "user_id"
+
+		th.Store.EXPECT().InsertBoardWithAdmin(board, userID).Return(board, &model.BoardMember{}, nil)
+		th.Store.EXPECT().GetUserCategoryBoards(userID, board.TeamID).Return(nil, model.NewErrNotFound("categories not found"))
+		th.Store.EXPECT().DeleteBoard(board.ID, userID).Return(nil)
+
+		createdBoard, err := th.App.CreateBoard(board, userID, true)
+		require.Error(t, err)
+		require.Nil(t, createdBoard)
+	})
+}
+
 func TestGetMembersForUser(t *testing.T) {
 	th, tearDown := SetupTestHelper(t)
 	defer tearDown()
